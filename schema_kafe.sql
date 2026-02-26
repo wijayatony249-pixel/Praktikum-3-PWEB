@@ -1,0 +1,71 @@
+CREATE TABLE IF NOT EXISTS kategori_menu (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR(50) NOT NULL UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS menu (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    kategori_id INT NOT NULL,
+    nama VARCHAR(100) NOT NULL,
+    harga DECIMAL(12,2) NOT NULL,
+    stok INT NOT NULL DEFAULT 0,
+    aktif TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_menu_kategori FOREIGN KEY (kategori_id) REFERENCES kategori_menu(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS meja (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    kode VARCHAR(20) NOT NULL UNIQUE,
+    kapasitas INT NOT NULL,
+    status ENUM('kosong', 'terisi', 'reservasi') NOT NULL DEFAULT 'kosong',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS pesanan (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    no_invoice VARCHAR(30) NOT NULL UNIQUE,
+    meja_id INT NULL,
+    tipe ENUM('dine_in', 'takeaway') NOT NULL DEFAULT 'dine_in',
+    status ENUM('draft', 'proses', 'selesai', 'batal') NOT NULL DEFAULT 'draft',
+    total DECIMAL(12,2) NOT NULL DEFAULT 0,
+    catatan VARCHAR(255) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pesanan_meja FOREIGN KEY (meja_id) REFERENCES meja(id)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS detail_pesanan (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pesanan_id BIGINT NOT NULL,
+    menu_id INT NOT NULL,
+    qty INT NOT NULL,
+    harga DECIMAL(12,2) NOT NULL,
+    subtotal DECIMAL(12,2) GENERATED ALWAYS AS (qty * harga) STORED,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_detail_pesanan FOREIGN KEY (pesanan_id) REFERENCES pesanan(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_detail_menu FOREIGN KEY (menu_id) REFERENCES menu(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS pembayaran (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pesanan_id BIGINT NOT NULL,
+    metode ENUM('tunai', 'debit', 'kredit', 'qris', 'transfer') NOT NULL,
+    jumlah DECIMAL(12,2) NOT NULL,
+    dibayar_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    referensi VARCHAR(100) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_bayar_pesanan FOREIGN KEY (pesanan_id) REFERENCES pesanan(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
